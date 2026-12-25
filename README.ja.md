@@ -1,4 +1,4 @@
-# 🧊 MCP Chat for Blender  `v0.8.6`
+# 🧊 MCP Chat for Blender  `v0.10.0`
 
 [English](README.md) | [한국어](README.ko.md) | [中文](README.zh.md) | **日本語**
 

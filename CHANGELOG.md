@@ -2,6 +2,13 @@
 
 버전 규칙: 기능 추가 = 0.1 단위, 버그 수정 = 0.0.1 단위 (최대 .999)
 
+## 0.10.0
+
+- 지원되는 blender+에서 플로팅 휠의 **T**를 길게 누르거나 **한글 입력**을 선택하면 안드로이드 입력창이 열립니다. 키보드에서 띄어쓰기와 줄바꿈을 사용할 수 있습니다.
+- 첨부, 붙여넣기, 한글 입력을 한 줄에 배치하고 프롬프트를 패널 너비로 확장했습니다. 대화 관리와 연결 설정은 접힌 메뉴에 있습니다.
+- **입력만**은 초안을 옮기고 **전송**은 선택한 모드로 메시지를 보냅니다. **취소**는 이전 초안을 유지합니다.
+- The native editor requires a blender+ APK with `wm.android_chat_input`. Desktop and other Blender builds retain the standard panel. Install the attached add-on ZIP in Blender.
+
 ## 0.9.2
 - Task Complexity Architecture (3-Tier Adaptive Dispatch):
   - Added `classify_task()` to `skill_manager.py`: categorizes user prompts into `simple`, `moderate`, and `complex` levels.
