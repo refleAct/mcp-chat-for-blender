@@ -79,6 +79,12 @@ Use Claude Code, Codex, the agy CLI, OpenRouter and more directly from the N-pan
 3. Type a prompt and press **Send**. (`+` attaches images, the clipboard button pastes text.)
 4. Progress and results appear in the chat history (an `⏳ …` line while working, `✅` when done).
 
+**Korean input on blender+ for Android**
+
+On builds that provide `wm.android_chat_input`, the panel puts Attach (첨부), Paste (붙여넣기) and Korean input (한글 입력) above a full-width prompt. Tap **한글 입력** or long-press **T** on the floating wheel. Enter inserts a new line. Choose **입력만** to update the draft, **전송** to send using the selected mode, or **취소** to leave the draft unchanged. Open **대화 관리 및 설정** for history, queue and connection controls.
+
+The Android editor requires a compatible blender+ APK. Other builds retain the standard panel. If Korean spaces disappear there, use the paste button or web chat.
+
 ![Chat panel](docs/images/chat-panel.png)
 
 ### 4-2. Chat history
@@ -237,7 +243,6 @@ Data location: `~/.config/blender_mcp_chat/` (chat DB, saved .blend/.glb/images)
 
 ## 9. Known limitations
 - Android Termux integration is unfinished (see the notice above).
-- Typing a **space while entering Korean** in Blender's text field has been reported not to work (likely a Blender/IME issue). Work around it with the web chat UI or the clipboard paste button.
 - CLI engines (Claude/Codex/agy) start a fresh conversation for every request (no continuation of earlier turns).
 - Progress is shown as text; there is no spinning animation.
 

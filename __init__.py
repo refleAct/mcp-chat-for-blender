@@ -2162,9 +2162,41 @@ class MCPCHAT_OT_open_browser(TOp):
 # Panels in 3D Viewport N-Panel
 # ==============================================================================
 
+def _draw_android_prompt(layout, scene, active_idx, prefs_obj):
+    """Use the native multiline editor provided by blender+ for Korean IME input."""
+    tools = layout.grid_flow(row_major=True, columns=3, even_columns=True, align=True)
+    tools.scale_y = 1.5
+    tools.menu("MCPCHAT_MT_attach_menu", text="첨부")
+    tools.operator("mcpchat.paste_prompt", text="붙여넣기")
+    tools.operator("wm.android_chat_input", text="한글 입력")
+    prompt = layout.column(align=True)
+    if hasattr(prompt, "textbox"):
+        prompt.textbox(scene, "mcpchat_prompt", text="", initial_visible_lines=4, placeholder="한글 입력 또는 직접 작성")
+    else:
+        prompt.scale_y = 3.5
+        prompt.prop(scene, "mcpchat_prompt", text="")
+    send = layout.row()
+    send.scale_y = 1.45
+    send.operator("mcpchat.send_message", text="전송", icon='PLAY')
+    header, more = layout.panel("mcpchat_mobile_options", default_closed=True)
+    header.label(text="대화 관리 및 설정")
+    if more:
+        more.operator("mcpchat.compact_history", text="대화 압축", icon='FULLSCREEN_EXIT')
+        more.operator("mcpchat.rename_session_tab", text="이름 변경").tab_index = active_idx
+        more.operator("mcpchat.preview_prompt", text="전송 내용 확인")
+        more.operator("mcpchat.add_task_to_queue", text="큐에 등록")
+        more.operator("mcpchat.api_settings_dialog", text="연결 설정", icon='PREFERENCES')
+        if prefs_obj:
+            more.prop(prefs_obj.preferences, "user_rules", text="지침")
+        more.prop(scene, "mcpchat_wrap_cells", text="줄 너비")
+        more.separator()
+        more.operator("mcpchat.clear_history", text="기록 지우기")
+        more.operator("mcpchat.delete_session_tab", text="대화 삭제", icon='TRASH')
+
+
 class MCPCHAT_PT_chat_panel(Panel):
     """Main In-Blender Chat Console with 1-3 Tabs, 8-line History, Input Field & Send Button Below"""
-    bl_label = "MCP Chat & AI Console"
+    bl_label = "MCP Chat" if hasattr(bpy.types, "WM_OT_android_chat_input") else "MCP Chat & AI Console"
     bl_idname = "MCPCHAT_PT_chat_panel"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
@@ -2172,7 +2204,9 @@ class MCPCHAT_PT_chat_panel(Panel):
     bl_order = 0
 
     def draw(self, context):
-        layout = tl(self.layout)
+        # The host APK registers the native editor when available.
+        mobile = hasattr(bpy.types, "WM_OT_android_chat_input")
+        layout = self.layout if mobile else tl(self.layout)
         scene = context.scene
 
         try:
@@ -2206,22 +2240,23 @@ class MCPCHAT_PT_chat_panel(Panel):
             # Engine Picker with Direct API Settings dialog button
             row_eng = layout.row(align=True)
             if hasattr(scene, "mcpchat_backend"):
-                row_eng.prop(scene, "mcpchat_backend", text="Engine")
-            row_eng.operator("mcpchat.api_settings_dialog", text="", icon='PREFERENCES')
+                row_eng.prop(scene, "mcpchat_backend", text="" if mobile else "Engine")
+            if not mobile:
+                row_eng.operator("mcpchat.api_settings_dialog", text="", icon='PREFERENCES')
 
             # 엔진별 모델 / 추론성능 (선택한 엔진만 표시)
             backend_now = scene.mcpchat_backend
             if backend_now in CLI_ENGINES:
                 key = CLI_ENGINES[backend_now][0]
                 row_set = layout.row(align=True)
-                row_set.prop(scene, f"mcpchat_{key}_model_sel", text="모델")
+                row_set.prop(scene, f"mcpchat_{key}_model_sel", text="" if mobile else "모델")
                 row_set.prop(scene, f"mcpchat_{key}_effort", text="")
                 if getattr(scene, f"mcpchat_{key}_model_sel", "") == "CUSTOM":
                     layout.prop(scene, f"mcpchat_{key}_model", text="모델 ID")
 
             # 사용자 작업 지침 (모든 작업에 적용) - N패널에서 바로 입력
             prefs_obj = context.preferences.addons.get(__name__)
-            if prefs_obj:
+            if prefs_obj and not mobile:
                 row_rules = layout.row(align=True)
                 row_rules.prop(prefs_obj.preferences, "user_rules", text="", icon='TEXT')
 
@@ -2229,30 +2264,32 @@ class MCPCHAT_PT_chat_panel(Panel):
             # 2. 8-Row Scrollable Chat History (UIList)
             # -------------------------------------------------------------
             box_history = layout.box()
-            active_s = tab_sessions[active_idx] if active_idx < len(tab_sessions) else None
-            active_title = active_s["title"] if active_s else f"세션 {active_idx + 1}"
+            if not mobile:
+                active_s = tab_sessions[active_idx] if active_idx < len(tab_sessions) else None
+                active_title = active_s["title"] if active_s else f"세션 {active_idx + 1}"
 
-            row_h_head = box_history.row(align=True)
-            row_h_head.label(text=f"{active_title}", icon='COMMUNITY')
-            rename_op = row_h_head.operator("mcpchat.rename_session_tab", text="이름 변경", icon='GREASEPENCIL')
-            rename_op.tab_index = active_idx
-            row_h_head.operator("mcpchat.reload_addon", text="", icon='FILE_REFRESH')
-            row_h_head.operator("mcpchat.compact_history", text="", icon='FULLSCREEN_EXIT')
-            row_h_head.operator("mcpchat.clear_history", text="", icon='X')
-            row_h_head.operator("mcpchat.delete_session_tab", text="", icon='TRASH')
+                row_h_head = box_history.row(align=True)
+                row_h_head.label(text=f"{active_title}", icon='COMMUNITY')
+                rename_op = row_h_head.operator("mcpchat.rename_session_tab", text="이름 변경", icon='GREASEPENCIL')
+                rename_op.tab_index = active_idx
+                row_h_head.operator("mcpchat.reload_addon", text="", icon='FILE_REFRESH')
+                row_h_head.operator("mcpchat.compact_history", text="", icon='FULLSCREEN_EXIT')
+                row_h_head.operator("mcpchat.clear_history", text="", icon='X')
+                row_h_head.operator("mcpchat.delete_session_tab", text="", icon='TRASH')
 
             # 멀티라인 채팅 히스토리: 네이티브 스크롤바 / 마우스 휠 / 하단 핸들로 크기 조절
             if len(scene.mcpchat_lines) == 0:
-                box_history.label(text="대화 기록이 없습니다. 프롬프트를 입력하세요.", icon='INFO')
+                box_history.label(text="새 대화" if mobile else "대화 기록이 없습니다. 프롬프트를 입력하세요.", icon='INFO')
             else:
                 rows = HISTORY_ROWS
                 box_history.template_list(
                     "MCPCHAT_UL_lines", "", scene, "mcpchat_lines", scene, "mcpchat_active_line",
                     rows=rows, maxrows=rows
                 )
-                row_rows = box_history.row(align=True)
-                row_rows.alignment = 'RIGHT'
-                row_rows.prop(scene, "mcpchat_wrap_cells")
+                if not mobile:
+                    row_rows = box_history.row(align=True)
+                    row_rows.alignment = 'RIGHT'
+                    row_rows.prop(scene, "mcpchat_wrap_cells")
 
             layout.separator(factor=0.5)
 
@@ -2293,6 +2330,10 @@ class MCPCHAT_PT_chat_panel(Panel):
                 if scene.mcpchat_plan_refine:
                     box_plan.label(text="수정/추가 요청을 입력하고 전송하세요", icon='INFO')
 
+            if mobile:
+                _draw_android_prompt(layout, scene, active_idx, prefs_obj)
+                return
+
             row_input = layout.row(align=True)
             row_input.menu("MCPCHAT_MT_attach_menu", text="", icon='ADD')
             row_input.operator("mcpchat.paste_prompt", text="", icon='PASTEDOWN')
@@ -2322,6 +2363,9 @@ class MCPCHAT_PT_chat_panel(Panel):
 class MCPCHAT_PT_queue_panel(Panel):
     """Task Queue & Auto-Save Panel"""
     bl_label = "Task Queue & Auto-Save"
+    if hasattr(bpy.types, "WM_OT_android_chat_input"):
+        bl_label = "작업 큐 및 자동 저장"
+        bl_options = {'DEFAULT_CLOSED'}
     bl_idname = "MCPCHAT_PT_queue_panel"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
